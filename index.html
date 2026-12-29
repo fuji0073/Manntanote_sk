@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="請求書"><title>請求書メーカー</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1516);--ink:light-dark(#231a1b,#f6eceb);--sub:light-dark(#6b5a5b,#c3aeae);--line:light-dark(#cdbfbf,#5a4848);--field:light-dark(#fff,#2a2021);--red:light-dark(#b9202a,#8e1a22);--link:light-dark(#b9202a,#ff9a98);--desk:light-dark(#efdcda,#120d0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.3}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+input,select{width:100%;background:var(--field);border:1px solid var(--line);padding:8px 10px}
+button{cursor:pointer;border:1px solid var(--line);background:none;padding:8px 14px}
+:focus-visible{outline:3px solid #f0a13a;outline-offset:2px}
+label{display:block;font-size:14px;color:var(--sub)}label input,label select{display:block;margin-top:3px;font-size:16px;color:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.calc{background:var(--red);color:#fff;padding:26px max(16px,4vw) 28px}
+.calc>div{max-width:1240px;margin:auto;display:grid;gap:20px 48px}
+.calc h1{font-size:32px;line-height:1.1;margin-bottom:18px}
+.calc label{color:#fff}
+#amount{font-size:30px;font-weight:700;min-height:62px;background:#fff;color:#231a1b;border:0}
+#amount[readonly]{background:#f6dedd}
+.hint{font-size:14px;margin-top:6px}
+.seg{display:flex;border:1px solid #fff;border-radius:6px;overflow:hidden;margin:14px 0;padding:0}
+.seg label{flex:1;position:relative;text-align:center}
+.seg input{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.seg span{display:block;padding:10px 4px;font-size:16px}
+.seg input:checked+span{background:#fff;color:#a01822;font-weight:700}
+.seg input:focus-visible+span{outline:3px solid #f0a13a;outline-offset:-3px}
+.calc select{background:transparent;color:#fff;border-color:#fff}.calc option{color:#231a1b;background:#fff}
+dl{margin:0;align-self:end}dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff55}
+dd{margin:0;font-variant-numeric:tabular-nums}dl .pay{border:0;align-items:baseline;font-weight:700}.pay dd{font-size:36px;line-height:1.1}
+@media(min-width:680px){.calc>div{grid-template-columns:1fr 1fr}}
+</style>
+<section class="calc"><div>
+<div><h1>請求書メーカー</h1>
+<label>請求金額<input id="amount" class="num" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+<p class="hint" id="hint"></p>
+<div class="seg" role="radiogroup" aria-label="消費税">
+<label><input type="radio" name="tax" id="tax-in" value="in" checked><span>税込</span></label>
+<label><input type="radio" name="tax" id="tax-ex" value="ex"><span>税抜</span></label>
+<label><input type="radio" name="tax" id="tax-no" value="no"><span>税無し</span></label></div>
+<label>源泉徴収の計算<select id="base"><option value="total">税込の金額から計算する</option><option value="net">税抜の金額から計算する</option><option value="none">源泉徴収しない</option></select></label></div>
+<dl aria-live="polite"><div><dt>税抜請求金額</dt><dd id="r-net"></dd></div><div><dt>消費税額</dt><dd id="r-tax"></dd></div><div><dt>合計請求金額</dt><dd id="r-total"></dd></div><div><dt>源泉徴収税額</dt><dd id="r-wh"></dd></div><div class="pay"><dt>支払金額</dt><dd id="r-pay"></dd></div></dl>
+</div></section>
+<style>
+main{max-width:1320px;margin:auto;display:grid}
+form{padding:28px max(16px,4vw);display:grid;gap:34px;align-content:start}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.w{grid-column:1/-1}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr) 44px;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:end}
+.row .n{grid-column:1/-1}.row button{padding:0;font-size:22px}
+#add{margin-top:12px;width:100%;color:var(--link);font-weight:700}
+.note{font-size:14px;color:var(--sub);margin-top:6px}
+.pre{background:var(--desk);padding:28px max(16px,4vw)}
+.pre canvas{display:block;width:100%;max-width:640px;margin:14px auto 0;background:#fff;box-shadow:0 3px 14px #0004}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,4vw);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+#msg{flex:1 1 100%;font-size:14px}#msg:empty{display:none}
+#save{background:var(--red);color:#fff;border:0;font-weight:700;flex:1;max-width:420px}#save:disabled{opacity:.6}
+@media(min-width:1000px){main{grid-template-columns:5fr 6fr}.pre canvas{position:sticky;top:20px}}
+</style>
+<main><form id="f">
+<section><h2>明細</h2><p class="note">単価を入れると、上の請求金額に自動で合計されます。</p><div id="rows"></div><button type="button" id="add">明細を追加</button></section>
+<section><h2>請求書の情報</h2><div class="g"><label>請求日<input type="date" id="date"></label><label>No.（なくてもOK）<input id="no" autocomplete="off"></label></div></section>
+<section><h2>宛名</h2><div class="g">
+<label class="w" id="pastw" hidden>前に使った宛名<select id="past"></select></label>
+<label>会社名・お名前<input id="toName" autocomplete="off" placeholder="株式会社○○"></label><label>敬称<select id="toHon"><option>様</option><option>御中</option></select></label>
+<label>郵便番号<input id="toZip" autocomplete="off" placeholder="〒000-0000"></label><label>電話番号<input id="toTel" autocomplete="off" inputmode="tel"></label>
+<label class="w">住所<input id="toA1" autocomplete="off"></label><label class="w">建物名・階<input id="toA2" autocomplete="off"></label></div></section>
+<section><h2>自分の情報</h2><p class="note">一度入れると、この端末のブラウザに保存されて次からは入力いらずです。</p><div class="g">
+<label>名前<input id="myName" autocomplete="off"></label><label>郵便番号<input id="myZip" autocomplete="off"></label>
+<label class="w">住所<input id="myA1" autocomplete="off"></label><label class="w">建物名・部屋番号<input id="myA2" autocomplete="off"></label>
+<label class="w">インボイス登録番号（ある人だけ）<input id="myReg" autocomplete="off" placeholder="T0000000000000"></label>
+<label class="w">ハンコの画像（最初に一度だけえらぶ）<input type="file" id="hk" accept="image/*"></label><button type="button" id="hk-x" class="w" hidden>ハンコを消す</button></div></section>
+<section><h2>振込先</h2><div class="g">
+<label>銀行名<input id="bank" autocomplete="off"></label><label>支店名<input id="branch" autocomplete="off"></label>
+<label>支店番号<input id="brNo" autocomplete="off" inputmode="numeric"></label><label>種類<select id="kind"><option>普通口座</option><option>当座口座</option></select></label>
+<label class="w">口座番号<input id="acct" autocomplete="off" inputmode="numeric"></label>
+<label>口座名義（カナ）<input id="kana" autocomplete="off"></label><label>口座名義（漢字）<input id="kanji" autocomplete="off"></label></div></section>
+</form>
+<section class="pre"><h2>できあがり</h2><canvas id="cv" role="img" aria-label="請求書のプレビュー"></canvas></section></main>
+<div class="bar"><span id="msg" role="status"></span><button id="new" type="button">次の請求書</button><button id="save" type="button">保存する</button></div>
+<style>
+dialog{width:min(420px,calc(100vw - 32px));border:0;border-radius:12px;padding:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog button{display:block;width:100%;margin-top:12px;text-align:left;padding:12px 16px}
+dialog [hidden]{display:none}dialog button:disabled{opacity:.5}dialog b{display:block;font-size:18px}dialog button span{font-size:14px;color:var(--sub)}
+dialog #pick-x{text-align:center;border:0}
+</style>
+<dialog id="pick" aria-labelledby="pick-t"><h2 id="pick-t">どこに保存する？</h2>
+<button type="button" id="pick-jpg"><b>写真フォルダ用</b><span>画像（JPG）で保存</span></button>
+<button type="button" id="pick-pdf"><b>ファイル用</b><span>PDFで保存。取引先に送るならこちら</span></button>
+<button type="button" id="pick-share" hidden><b>LINEやメールで送る</b><span>PDFをそのまま共有</span></button>
+<button type="button" id="pick-x">やめる</button></dialog>
+<script>{
+const $=i=>document.getElementById(i),KEY='seikyu-v1',HK='seikyu-hanko',MAX=20
+const ids=['date','no','toName','toHon','toZip','toTel','toA1','toA2','myName','myZip','myA1','myA2','myReg','bank','branch','brNo','kind','acct','kana','kanji','base']
+const toF=['toName','toHon','toZip','toTel','toA1','toA2']
+const half=s=>String(s??'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−ー]/g,'-')
+const num=s=>{const n=parseInt(half(s).replace(/[^\d-]/g,''),10);return Number.isFinite(n)?n:0}
+const qty=s=>{const n=parseFloat(half(s).replace(/[^\d.]/g,''));return Number.isFinite(n)?n:1}
+const fmt=n=>n.toLocaleString('ja-JP'),yen=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n))
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const blank=()=>({d:'',n:'',q:'1',p:''})
+let S={f:{date:today(),toHon:'様',kind:'普通口座',base:'total'},tax:'in',amount:'',rows:[blank()],past:[]}
+const load=o=>{if(o&&o.f&&Array.isArray(o.rows))S={...S,...o,f:{...S.f,...o.f}}}
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+
+function calc(){
+  const priced=S.rows.some(r=>num(r.p)!==0)
+  const a=priced?S.rows.reduce((t,r)=>t+Math.round(qty(r.q)*num(r.p)),0):num(S.amount)
+  let net=a,tax=0,total=a
+  if(S.tax==='in'){tax=Math.floor(a*10/110);net=a-tax}
+  if(S.tax==='ex'){tax=Math.floor(a/10);total=a+tax}
+  const b=S.f.base==='none'?0:Math.max(0,S.f.base==='net'?net:total)
+  const wh=b<=1e6?Math.floor(b*1021/10000):Math.floor((b-1e6)*2042/10000)+102100
+  return{priced,a,net,tax,total,wh,pay:total-wh}
+}
+const stamp=new Image();stamp.onload=()=>{show();$('hk-x').hidden=false}
+try{const h=localStorage.getItem(HK);if(h)stamp.src=h}catch{}
+
+function paint(c,W){
+  const k=W/1080,H=Math.round(W*Math.SQRT2);c.width=W;c.height=H
+  const x=c.getContext('2d'),r=calc(),f=S.f,A='#1f4e5f',I='#1c2326',G='#c5d0d4';x.fillStyle='#fff';x.fillRect(0,0,W,H);x.scale(k,k)
+  const T=(s,px,y,z=15,al='left',max=0,col=I,wt=400)=>{if(!s)return;x.fillStyle=col;x.textAlign=al
+    const set=v=>x.font=wt+' '+v+'px "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif'
+    set(z);if(max){const w=x.measureText(s).width;if(w>max)set(z*max/w)}x.fillText(s,px,y)}
+  const L=(a,b,d,w=1,col=G)=>{x.fillStyle=col;x.fillRect(a,b,d-a,w)}
+  const B=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)}
+  const hanko=(px,y)=>{if(stamp.naturalWidth){x.globalCompositeOperation='multiply';x.drawImage(stamp,px,y,52,52);x.globalCompositeOperation='source-over'}}
+  B(0,0,1080,14,A)
+  ;[...'請求書'].forEach((s,i)=>T(s,72+i*50,104,38,'left',0,A,700))
+  const D=(f.date||'').split('-');if(D.length===3)T(`請求日　${D[0]}年${+D[1]}月${+D[2]}日`,1008,f.no?80:104,16,'right')
+  if(f.no)T('No. '+f.no,1008,106,16,'right',300)
+  L(72,126,1008,2,A)
+  T(f.toName?f.toName+' '+f.toHon:'',72,184,24,'left',500);L(72,198,580,1,A)
+  ;[f.toZip,f.toA1,f.toA2,f.toTel].filter(Boolean).forEach((s,i)=>T(s,72,224+i*21,15,'left',500))
+  T(f.myName,660,184,19,'left',270)
+  ;[f.myZip,f.myA1,f.myA2,f.myReg&&'登録番号 '+f.myReg].filter(Boolean).forEach((s,i)=>T(s,660,224+i*21,15,'left',348))
+  hanko(950,150)
+  T('下記のとおりご請求いたします。',72,334)
+  B(72,350,936,72,'#e6eff2')
+  T('ご請求金額',96,394,20,'left',0,A,700);T(yen(r.pay),236,398,34,'left',400,I,700)
+  if(r.wh)T('源泉徴収額 '+yen(r.wh)+' を差し引いた金額です',984,393,14,'right',330)
+  const top=448,h=38,n=Math.min(MAX,Math.max(12,S.rows.length)),end=top+h*(n+1)
+  B(72,top,936,h,A)
+  const hd=(s,px,al)=>T(s,px,top+25,15,al,0,'#fff',700)
+  hd('日付',88,'left');hd('内容',214,'left');hd('数量',676,'right');hd('単価',822,'right');hd('金額'+{in:'（税込）',ex:'（税抜）',no:''}[S.tax],992,'right')
+  for(let i=1;i<=n;i++)L(72,top+h*(i+1),1008)
+  S.rows.slice(0,MAX).forEach((o,i)=>{
+    const b=top+h*(i+1)+25,p=r.priced?num(o.p):i===0?r.a:0,q=r.priced?qty(o.q):1
+    T((o.d||'').replaceAll('-','/'),88,b,17);T(o.n,214,b,17,'left',390)
+    if(p){T(fmt(q),676,b,17,'right',60);T(yen(p),822,b,17,'right',130);T(yen(Math.round(q*p)),992,b,17,'right',150)}
+  })
+  const y0=end+18;let y=y0
+  const tl=S.tax==='in'?'内消費税':'消費税'
+  ;[['小計',yen(r.a)],S.tax!=='no'&&[tl+'（10%）',yen(r.tax)],f.base!=='none'&&['源泉徴収額',yen(-r.wh)]].filter(Boolean).forEach(([a,b])=>{T(a,656,y+24,15);T(b,992,y+24,17,'right',190);y+=36;L(640,y,1008)})
+  B(640,y+8,368,46,A);T('ご請求金額',656,y+37,16,'left',0,'#fff',700);T(yen(r.pay),992,y+38,21,'right',210,'#fff',700)
+  x.strokeStyle=G;x.lineWidth=1;x.strokeRect(72.5,y0+.5,528,166)
+  T('お振込先',90,y0+30,15,'left',0,A,700);y=y0+58
+  ;[['銀行',f.bank],['支店',[f.branch,f.brNo&&`(${f.brNo})`].filter(Boolean).join(' ')],['口座番号',f.acct&&`${f.kind} ${f.acct}`],['口座名義',[f.kanji,f.kana&&`(${f.kana})`].filter(Boolean).join(' ')]].forEach(([a,b])=>{if(b){T(a,90,y,14,'left',0,'#5b6b70');T(b,172,y,16,'left',345);y+=26}})
+  hanko(532,y0+104)
+}
+function show(){
+  const r=calc();for(const k of['net','tax','total','wh','pay'])$('r-'+k).textContent=fmt(r[k])+' 円'
+  const a=$('amount');a.readOnly=r.priced
+  if(r.priced)a.value=fmt(r.a);else if(document.activeElement!==a)a.value=S.amount?fmt(num(S.amount)):''
+  $('hint').textContent=r.priced?'明細の合計が入っています':'ここに直接入れても、下の明細から計算してもOK'
+  paint($('cv'),1296)
+}
+let raf=0;const upd=()=>{keep();cancelAnimationFrame(raf);raf=requestAnimationFrame(show)}
+
+function drawRows(){
+  $('rows').replaceChildren(...S.rows.map((o,i)=>{
+    const d=document.createElement('div');d.className='row'
+    const F=(k,t,cls,type)=>{const l=document.createElement('label'),e=document.createElement('input');l.textContent=t;l.className=cls;e.id=`row-${i}-${k}`;e.type=type||'text';e.autocomplete='off'
+      if(k==='q'||k==='p'){e.className='num';e.inputMode=k==='q'?'decimal':'numeric'}
+      e.value=k==='p'&&o.p?fmt(num(o.p)):o[k]
+      e.oninput=()=>{o[k]=e.value;upd()}
+      if(k==='p')e.onblur=()=>{e.value=o.p=num(o.p)?fmt(num(o.p)):'';upd()}
+      l.append(e);return l}
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label',`${i+1}行目を消す`)
+    x.onclick=()=>{const old=structuredClone(S);S.rows.splice(i,1);if(!S.rows.length)S.rows.push(blank());drawRows();upd();undo('明細を消しました。',old)}
+    d.append(F('n','品名','n'),F('d','月日','','date'),F('q','数量',''),F('p','単価',''),x);return d}))
+  $('add').disabled=S.rows.length>=MAX
+}
+function drawPast(){
+  $('pastw').hidden=!S.past.length
+  $('past').replaceChildren(new Option('えらぶと下に入ります',''),...S.past.map((p,i)=>new Option(p.toName,i)))
+}
+function fill(){for(const i of ids)$(i).value=S.f[i]??'';$('tax-'+S.tax).checked=true;$('amount').value=S.amount;drawRows();drawPast();show()}
+function say(t){$('msg').textContent=t}
+function undo(t,old){say(t+' ');const b=document.createElement('button');b.type='button';b.textContent='もとに戻す';b.onclick=()=>{S=old;keep();fill();say('')};$('msg').append(b)}
+
+for(const i of ids)$(i).addEventListener('input',e=>{S.f[i]=e.target.value;upd()})
+for(const e of document.querySelectorAll('[name=tax]'))e.onchange=()=>{S.tax=e.value;upd()}
+$('amount').oninput=e=>{S.amount=e.target.value;upd()};$('amount').onblur=()=>show()
+$('add').onclick=()=>{S.rows.push(blank());drawRows();upd();$(`row-${S.rows.length-1}-n`).focus()}
+$('past').onchange=e=>{const p=S.past[e.target.value];if(p){for(const k of toF)S.f[k]=$(k).value=p[k]??'';upd()}}
+$('hk').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f)
+  i.onerror=()=>say('この画像は読みこめませんでした。別の画像をえらんでください。')
+  i.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d'),k=416/Math.max(i.naturalWidth,i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k;c.width=c.height=416
+    x.fillStyle='#fff';x.fillRect(0,0,416,416);x.drawImage(i,(416-w)/2,(416-h)/2,w,h);URL.revokeObjectURL(u)
+    const d=c.toDataURL('image/png');stamp.src=d
+    try{localStorage.setItem(HK,d);say('ハンコを登録しました。')}catch{say('ハンコを入れましたが、このブラウザには保存できませんでした。')}}
+  i.src=u}
+$('hk-x').onclick=()=>{try{localStorage.removeItem(HK)}catch{}stamp.removeAttribute('src');$('hk').value='';$('hk-x').hidden=true;show();say('ハンコを消しました。')}
+$('f').onsubmit=e=>e.preventDefault()
+$('new').onclick=()=>{const old=structuredClone(S);S.rows=[blank()];S.amount='';S.f.no='';S.f.date=today();keep();fill();undo('明細と金額を空にしました。',old)}
+
+const jpeg=()=>new Promise((ok,ng)=>{const c=document.createElement('canvas');paint(c,2480);c.toBlob(b=>b?ok(b):ng(Error('canvas')),'image/jpeg',.95)})
+async function pdf(){
+  const c=document.createElement('canvas');paint(c,2480)
+  const jpg=new Uint8Array(await(await new Promise((ok,ng)=>c.toBlob(b=>b?ok(b):ng(Error('canvas')),'image/jpeg',.93))).arrayBuffer())
+  const E=new TextEncoder,parts=[],off=[];let n=0
+  const add=v=>{const b=typeof v==='string'?E.encode(v):v;parts.push(b);n+=b.length}
+  const obj=(i,...v)=>{off[i]=n;add(i+' 0 obj\n');v.forEach(add);add('\nendobj\n')}
+  const draw='q 595.28 0 0 841.89 0 0 cm /I Do Q'
+  add('%PDF-1.4\n')
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>')
+  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>')
+  obj(4,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`)
+  obj(5,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,jpg,'\nendstream')
+  const at=n;add('xref\n0 6\n0000000000 65535 f \n'+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`)
+  c.width=0;return new Blob(parts,{type:'application/pdf'})
+}
+let ready={}
+$('save').onclick=async()=>{
+  say('');ready={};const bs=['pick-jpg','pick-pdf','pick-share'].map($);bs.forEach(b=>b.disabled=true);$('pick').showModal()
+  try{ready.jpg=await jpeg();ready.pdf=await pdf();bs.forEach(b=>b.disabled=false)}catch{$('pick').close();say('うまくいきませんでした。もう一度「保存する」を押してください。')}
+}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+$('pick-x').onclick=()=>$('pick').close()
+$('pick').onclick=e=>{if(e.target===$('pick'))$('pick').close()}
+$('pick-jpg').onclick=()=>save('jpg');$('pick-pdf').onclick=()=>save('pdf');$('pick-share').onclick=()=>save('share')
+try{$('pick-share').hidden=!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{}
+if(ios&&!$('pick-share').hidden){$('pick-pdf').hidden=true;$('pick-share').innerHTML='<b>LINE・メール・ファイル</b><span>PDFにして、送り先か「"ファイル"に保存」をえらぶ</span>';$('pick-jpg').innerHTML='<b>写真</b><span>画像にして、「画像を保存」をえらぶ</span>'}
+async function save(ext){
+  $('pick').close();const b=$('save');b.disabled=true;say('作っています…')
+  try{
+    const name=['請求書',S.f.toName,S.f.date.replaceAll('-','')].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,' ')+'.'+(ext==='jpg'?'jpg':'pdf')
+    const data=ext==='jpg'?ready.jpg:ready.pdf,viaShare=ext==='share'||(ios&&!$('pick-share').hidden)
+    if(viaShare)await navigator.share({files:[new File([data],name,{type:data.type})]})
+    else{const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    if(S.f.toName){const p=Object.fromEntries(toF.map(k=>[k,S.f[k]??'']));S.past=[p,...S.past.filter(q=>q.toName!==p.toName)].slice(0,30);keep();drawPast()}
+    say(viaShare?'できました。':'保存を始めました。「ダウンロード」フォルダを見てください。')
+  }catch(e){say(e?.name==='AbortError'?'共有をやめました。':'うまくいきませんでした。もう一度「保存する」を押してください。')}
+  finally{b.disabled=false}
+}
+fill()
+}</script>
+</body></html>

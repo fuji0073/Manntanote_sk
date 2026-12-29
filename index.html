@@ -43,7 +43,8 @@ dd{margin:0;font-variant-numeric:tabular-nums}dl .pay{border:0;align-items:basel
 <label><input type="radio" name="tax" id="tax-in" value="in" checked><span>税込</span></label>
 <label><input type="radio" name="tax" id="tax-ex" value="ex"><span>税抜</span></label>
 <label><input type="radio" name="tax" id="tax-no" value="no"><span>税無し</span></label></div>
-<label>源泉徴収の計算<select id="base"><option value="total">税込の金額から計算する</option><option value="net">税抜の金額から計算する</option><option value="none">源泉徴収しない</option></select></label></div>
+<label>源泉徴収の計算<select id="base"><option value="total">税込の金額から計算する</option><option value="net">税抜の金額から計算する</option><option value="none">源泉徴収しない</option></select></label>
+<label style="margin-top:14px">請求書の消費税<select id="showTax"><option value="yes">表示する</option><option value="no">表示しない</option></select></label></div>
 <dl aria-live="polite"><div><dt>税抜請求金額</dt><dd id="r-net"></dd></div><div><dt>消費税額</dt><dd id="r-tax"></dd></div><div><dt>合計請求金額</dt><dd id="r-total"></dd></div><div><dt>源泉徴収税額</dt><dd id="r-wh"></dd></div><div class="pay"><dt>支払金額</dt><dd id="r-pay"></dd></div></dl>
 </div></section>
 <style>
@@ -96,7 +97,7 @@ dialog #pick-x{text-align:center;border:0}
 <button type="button" id="pick-x">やめる</button></dialog>
 <script>{
 const $=i=>document.getElementById(i),KEY='seikyu-v1',HK='seikyu-hanko',MAX=20
-const ids=['date','no','toName','toHon','toZip','toTel','toA1','toA2','myName','myZip','myA1','myA2','myReg','bank','branch','brNo','kind','acct','kana','kanji','base']
+const ids=['date','no','toName','toHon','toZip','toTel','toA1','toA2','myName','myZip','myA1','myA2','myReg','bank','branch','brNo','kind','acct','kana','kanji','base','showTax']
 const toF=['toName','toHon','toZip','toTel','toA1','toA2']
 const half=s=>String(s??'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－−ー]/g,'-')
 const num=s=>{const n=parseInt(half(s).replace(/[^\d-]/g,''),10);return Number.isFinite(n)?n:0}
@@ -104,7 +105,7 @@ const qty=s=>{const n=parseFloat(half(s).replace(/[^\d.]/g,''));return Number.is
 const fmt=n=>n.toLocaleString('ja-JP'),yen=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n))
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const blank=()=>({d:'',n:'',q:'1',p:''})
-let S={f:{date:today(),toHon:'様',kind:'普通口座',base:'total'},tax:'in',amount:'',rows:[blank()],past:[]}
+let S={f:{date:today(),toHon:'様',kind:'普通口座',base:'total',showTax:'yes'},tax:'in',amount:'',rows:[blank()],past:[]}
 const load=o=>{if(o&&o.f&&Array.isArray(o.rows))S={...S,...o,f:{...S.f,...o.f}}}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
@@ -156,8 +157,8 @@ function paint(c,W){
     if(p){T(fmt(q),676,b,17,'right',60);T(yen(p),822,b,17,'right',130);T(yen(Math.round(q*p)),992,b,17,'right',150)}
   })
   const y0=end+18;let y=y0
-  const tl=S.tax==='in'?'内消費税':'消費税'
-  ;[['小計',yen(r.a)],S.tax!=='no'&&[tl+'（10%）',yen(r.tax)],f.base!=='none'&&['源泉徴収額',yen(-r.wh)]].filter(Boolean).forEach(([a,b])=>{T(a,656,y+24,15);T(b,992,y+24,17,'right',190);y+=36;L(640,y,1008)})
+  const hide=f.showTax==='no',tl=S.tax==='in'?'内消費税':'消費税'
+  ;[hide&&S.tax==='ex'?['小計（税込）',yen(r.total)]:['小計',yen(r.a)],S.tax!=='no'&&!hide&&[tl+'（10%）',yen(r.tax)],f.base!=='none'&&['源泉徴収額',yen(-r.wh)]].filter(Boolean).forEach(([a,b])=>{T(a,656,y+24,15);T(b,992,y+24,17,'right',190);y+=36;L(640,y,1008)})
   B(640,y+8,368,46,A);T('ご請求金額',656,y+37,16,'left',0,'#fff',700);T(yen(r.pay),992,y+38,21,'right',210,'#fff',700)
   x.strokeStyle=G;x.lineWidth=1;x.strokeRect(72.5,y0+.5,528,166)
   T('お振込先',90,y0+30,15,'left',0,A,700);y=y0+58
